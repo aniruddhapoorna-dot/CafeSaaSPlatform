@@ -31,7 +31,12 @@ import { TenantService } from '../../services/tenant';
       .cartbar .btn { max-width: 608px; margin: 0 auto; display: flex; justify-content: space-between; min-height: 54px; font-size: 1.05rem; box-shadow: var(--shadow); }
       .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
       .total { display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 700; padding: 12px 0; }
-      .banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; color: inherit; }
+      .banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; color: inherit; border-left: 6px solid var(--line); }
+      /* Same colours as the staff board: blue = received, amber = being prepared, green = ready. */
+      .banner[data-status='New'] { background: var(--info-soft); border-left-color: var(--info); }
+      .banner[data-status='Preparing'] { background: var(--warn-soft); border-left-color: var(--warn); }
+      .banner[data-status='Ready'] { background: var(--brand-soft); border-left-color: var(--brand); box-shadow: 0 0 0 2px var(--brand), var(--shadow); }
+      .banner .badge { margin-right: 6px; }
     `
   ],
   template: `
@@ -59,10 +64,11 @@ import { TenantService } from '../../services/tenant';
           <section class="stack" style="margin-bottom: 14px">
             <h2>Your orders</h2>
             @for (order of activeOrders(); track order.publicId) {
-              <a class="card banner alert-ok" [routerLink]="['/order', order.publicId]">
+              <a class="card banner" [attr.data-status]="order.status" [routerLink]="['/order', order.publicId]">
                 <span>
                   <span class="bold">{{ summary(order) }}</span><br />
-                  <span class="small">{{ statusText(order) }} · {{ ago(order) }}</span>
+                  <span class="badge badge-{{ order.status }}">{{ statusText(order) }}</span>
+                  <span class="small muted">{{ ago(order) }}</span>
                 </span>
                 <span class="bold">Track →</span>
               </a>
