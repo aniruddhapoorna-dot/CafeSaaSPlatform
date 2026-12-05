@@ -57,6 +57,14 @@ interface Column {
         <div class="alert alert-error" role="alert">{{ error() }}</div>
       }
 
+      @if (notice(); as text) {
+        <div class="alert alert-error row" role="status">
+          <span>{{ text }}</span>
+          <span class="spacer"></span>
+          <button class="btn btn-small" type="button" (click)="notice.set(null)">OK</button>
+        </div>
+      }
+
       @if (loading()) {
         <div class="spinner" aria-label="Loading"></div>
       } @else {
@@ -137,6 +145,8 @@ export class AdminOrders {
   readonly error = signal<string | null>(null);
   readonly connection = signal<ConnectionState>('connecting');
   readonly showCompleted = signal(false);
+  /** Shown when an order is cancelled by someone other than this screen (usually the customer). */
+  readonly notice = signal<string | null>(null);
   readonly soundOn = signal(localStorage.getItem('soundOn') !== 'false');
   readonly fresh = signal<ReadonlySet<number>>(new Set());
   readonly busy = signal<ReadonlySet<number>>(new Set());
@@ -171,7 +181,14 @@ export class AdminOrders {
         this.markFresh(order.id);
         this.beep();
       },
-      onUpdated: (order) => this.upsert(order),
+      onUpdated: (order) => {
+        const before = this.orders().find((o) => o.id === order.id);
+        if (order.status === 'Cancelled' && before && before.status !== 'Cancelled' && !this.busy().has(order.id)) {
+          this.notice.set(`Table ${order.tableNumber} cancelled their order: ${this.summary(order)}.`);
+          this.beep();
+        }
+        this.upsert(order);
+      },
       onState: (state) => this.connection.set(state),
       onConnected: () => this.refresh(false)
     });

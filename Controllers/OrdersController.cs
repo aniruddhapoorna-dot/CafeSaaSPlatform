@@ -100,6 +100,45 @@ public class OrdersController : ControllerBase
         return order is null ? NotFound() : Ok(OrderResponse.From(order));
     }
 
+    /// <summary>
+    /// Customer cancels their own order, only while the kitchen has not started it (status New).
+    /// The unguessable public id is the proof that it is their order, the same as for viewing it.
+    /// </summary>
+    [HttpPost("{publicId:guid}/cancel")]
+    [AllowAnonymous]
+    [EnableRateLimiting("order")]
+    public async Task<ActionResult<OrderResponse>> CancelByCustomer(Guid publicId)
+    {
+        var order = await _orders.GetByPublicIdForUpdateAsync(publicId);
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        // Cancelling twice is harmless.
+        if (order.Status == OrderStatus.Cancelled)
+        {
+            return Ok(OrderResponse.From(order));
+        }
+
+        if (order.Status != OrderStatus.New)
+        {
+            return Conflict(new
+            {
+                message = "The kitchen has already started this order, so it can't be cancelled here. Please ask a member of staff."
+            });
+        }
+
+        order.Status = OrderStatus.Cancelled;
+        order.UpdatedAt = DateTime.UtcNow;
+        await _orders.SaveChangesAsync();
+
+        var response = OrderResponse.From(order);
+        await NotifyAsync(order.TenantId, order.PublicId, "OrderUpdated", response, includeOrderGroup: true);
+
+        return Ok(response);
+    }
+
     [HttpGet]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<List<OrderResponse>>> List([FromQuery] bool includeClosed = false)

@@ -1,4 +1,4 @@
-import { OrderStatus } from './models';
+import { Order, OrderStatus } from './models';
 
 /** The happy path, in order. Cancelled sits outside it. */
 export const STATUS_STEPS: OrderStatus[] = ['New', 'Preparing', 'Ready', 'Served'];
@@ -53,4 +53,14 @@ export function isToday(iso: string, now: Date = new Date()): boolean {
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate()
   );
+}
+
+/** The customer may cancel only before the kitchen starts (status "Order received"). */
+export function canCustomerCancel(status: OrderStatus): boolean {
+  return status === 'New';
+}
+
+/** What the customer owes so far: every order that was not cancelled, served or not. */
+export function billTotal(orders: Pick<Order, 'status' | 'total'>[]): number {
+  return orders.filter((o) => o.status !== 'Cancelled').reduce((sum, o) => sum + o.total, 0);
 }

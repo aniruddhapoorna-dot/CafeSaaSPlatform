@@ -27,6 +27,13 @@ describe('OrderService', () => {
     req.flush({});
   });
 
+  it('cancels an order by its public id', () => {
+    service.cancel('abc-123').subscribe();
+    const req = httpMock.expectOne('/api/orders/abc-123/cancel');
+    expect(req.request.method).toBe('POST');
+    req.flush({});
+  });
+
   it('lists orders with the includeClosed flag', () => {
     service.list(true).subscribe();
     const req = httpMock.expectOne((r) => r.url === '/api/orders');

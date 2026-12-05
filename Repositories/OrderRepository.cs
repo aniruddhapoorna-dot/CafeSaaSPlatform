@@ -32,6 +32,11 @@ public class OrderRepository : IOrderRepository
             .Include(o => o.Items)
             .FirstOrDefaultAsync(o => o.PublicId == publicId);
 
+    public Task<Order?> GetByPublicIdForUpdateAsync(Guid publicId)
+        => _context.Orders
+            .Include(o => o.Items)
+            .FirstOrDefaultAsync(o => o.PublicId == publicId);
+
     public async Task<List<Order>> GetForTenantAsync(string tenantId, bool includeClosed)
     {
         var query = _context.Orders

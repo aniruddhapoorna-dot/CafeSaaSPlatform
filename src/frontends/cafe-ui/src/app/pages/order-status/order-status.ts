@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { InrPipe } from '../../pipes/inr.pipe';
 import { Order } from '../../services/models';
 import { OrderService } from '../../services/order';
-import { STATUS_STEPS, isClosed, statusLabel } from '../../services/order-status';
+import { STATUS_STEPS, canCustomerCancel, isClosed, statusLabel } from '../../services/order-status';
 import { ConnectionState, connectOrderHub } from '../../services/realtime';
 
 @Component({
@@ -79,6 +79,20 @@ import { ConnectionState, connectOrderHub } from '../../services/realtime';
           <p class="muted small">Pay at the counter.</p>
         </div>
 
+        @if (canCancel()) {
+          <div class="card stack">
+            <button class="btn btn-danger btn-block" type="button" [disabled]="cancelling()" (click)="cancelOrder()">
+              {{ cancelling() ? 'Cancelling…' : 'Cancel this order' }}
+            </button>
+            <p class="muted small center">You can cancel until the kitchen starts preparing it.</p>
+          </div>
+        } @else if (o.status === 'Preparing' || o.status === 'Ready') {
+          <p class="muted small center">It's already being prepared, so it can't be cancelled here. Please ask a member of staff if you need a change.</p>
+        }
+        @if (cancelError()) {
+          <div class="alert alert-error" role="alert">{{ cancelError() }}</div>
+        }
+
         <div class="row-wrap" style="justify-content: space-between">
           <span class="muted small live" [class.off]="connection() !== 'live'">
             <i></i>{{ connection() === 'live' ? 'Updating live' : 'Reconnecting…' }}
@@ -102,6 +116,14 @@ export class OrderStatusPage {
   readonly notFound = signal(false);
   readonly failed = signal(false);
   readonly connection = signal<ConnectionState>('connecting');
+
+  readonly cancelling = signal(false);
+  readonly cancelError = signal<string | null>(null);
+
+  readonly canCancel = computed(() => {
+    const o = this.order();
+    return o ? canCustomerCancel(o.status) : false;
+  });
 
   readonly closed = computed(() => {
     const o = this.order();
@@ -157,6 +179,34 @@ export class OrderStatusPage {
     this.loading.set(true);
     this.failed.set(false);
     this.fetch(true);
+  }
+
+  cancelOrder(): void {
+    if (this.cancelling() || !this.canCancel()) return;
+    if (!confirm('Cancel this order?')) return;
+
+    this.cancelling.set(true);
+    this.cancelError.set(null);
+    this.orders.cancel(this.publicId).subscribe({
+      next: (order) => {
+        this.order.set(order);
+        this.cancelling.set(false);
+      },
+      error: (err: unknown) => {
+        this.cancelling.set(false);
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          this.cancelError.set(
+            (err.error as { message?: string } | null)?.message ??
+              "The kitchen has already started this order, so it can't be cancelled."
+          );
+        } else if (err instanceof HttpErrorResponse && err.status === 429) {
+          this.cancelError.set('Too many requests. Please wait a minute and try again.');
+        } else {
+          this.cancelError.set("We couldn't cancel the order. Check your connection and try again.");
+        }
+        this.fetch(false); // show the true, current status
+      }
+    });
   }
 
   label(step: (typeof STATUS_STEPS)[number]): string {

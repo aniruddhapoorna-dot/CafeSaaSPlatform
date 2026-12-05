@@ -7,8 +7,11 @@ import { CartService } from '../../services/cart';
 import { MenuItem, Order, TenantInfo } from '../../services/models';
 import { MenuService } from '../../services/menu';
 import { OrderService } from '../../services/order';
-import { isClosed, statusLabel, timeAgo } from '../../services/order-status';
+import { billTotal, isClosed, statusLabel, timeAgo } from '../../services/order-status';
 import { TenantService } from '../../services/tenant';
+
+/** Orders stay on the menu page (and in the bill) for this long after they were placed. */
+const ORDER_MEMORY_MS = 6 * 60 * 60 * 1000;
 
 @Component({
   selector: 'app-customer-menu',
@@ -16,8 +19,10 @@ import { TenantService } from '../../services/tenant';
   styles: [
     `
       .hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-      .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; margin: 0 -16px 6px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; }
+      .filterbar { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; gap: 10px; margin: 0 -16px 8px; padding: 8px 16px; background: var(--bg); }
+      .chips { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
       .chips::-webkit-scrollbar { display: none; }
+      .bill { flex: none; background: var(--brand); color: var(--brand-ink); font-weight: 750; padding: 9px 14px; border-radius: 999px; white-space: nowrap; box-shadow: var(--shadow); }
       .dish { display: flex; align-items: center; gap: 12px; }
       .dish-info { flex: 1; min-width: 0; }
       .dish-name { font-weight: 650; }
@@ -76,13 +81,22 @@ import { TenantService } from '../../services/tenant';
           </section>
         }
 
-        @if (categories().length > 1) {
-          <nav class="chips" aria-label="Categories">
-            <button class="chip" type="button" [class.active]="activeCategory() === null" (click)="activeCategory.set(null)">All</button>
-            @for (category of categories(); track category) {
-              <button class="chip" type="button" [class.active]="activeCategory() === category" (click)="activeCategory.set(category)">{{ category }}</button>
+        @if (categories().length > 1 || bill() > 0) {
+          <div class="filterbar">
+            @if (categories().length > 1) {
+              <nav class="chips" aria-label="Categories">
+                <button class="chip" type="button" [class.active]="activeCategory() === null" (click)="activeCategory.set(null)">All</button>
+                @for (category of categories(); track category) {
+                  <button class="chip" type="button" [class.active]="activeCategory() === category" (click)="activeCategory.set(category)">{{ category }}</button>
+                }
+              </nav>
+            } @else {
+              <span style="flex: 1"></span>
             }
-          </nav>
+            @if (bill() > 0) {
+              <div class="bill" role="status" aria-label="Your bill so far">Bill {{ bill() | inr }}</div>
+            }
+          </div>
         }
 
         @if (menu().length === 0) {
@@ -189,8 +203,11 @@ export class CustomerMenu {
   readonly loading = signal(true);
   readonly error = signal<{ title: string; body: string; retry: boolean } | null>(null);
   readonly activeCategory = signal<string | null>(null);
-  /** Orders from this table (placed on this device) that are not served or cancelled yet, newest first. */
-  readonly activeOrders = signal<Order[]>([]);
+  /** Orders from this table placed on this device in the last few hours, newest first (served ones count towards the bill). */
+  readonly orders = signal<Order[]>([]);
+  readonly activeOrders = computed(() => this.orders().filter((o) => !isClosed(o.status)));
+  /** What the customer owes so far: all their orders that were not cancelled. */
+  readonly bill = computed(() => billTotal(this.orders()));
 
   readonly sheetOpen = signal(false);
   readonly notes = signal('');
@@ -270,7 +287,7 @@ export class CustomerMenu {
 
     const ids = this.orderService.recallOrders(tenantId, tableId);
     if (ids.length === 0) {
-      this.activeOrders.set([]);
+      this.orders.set([]);
       return;
     }
 
@@ -284,16 +301,23 @@ export class CustomerMenu {
         )
       )
     ).subscribe((results) => {
-      const active: Order[] = [];
+      const keep: Order[] = [];
       for (const result of results) {
-        if (result.gone || (result.order && isClosed(result.order.status))) {
+        const order = result.order;
+        const tooOld = order ? Date.now() - new Date(order.createdAt).getTime() > ORDER_MEMORY_MS : false;
+        if (result.gone || tooOld || order?.status === 'Cancelled') {
+          // Cancelled or very old orders no longer matter to the customer or the bill.
           this.orderService.forgetOrder(tenantId, tableId, result.id);
-        } else if (result.order) {
-          active.push(result.order);
+        } else if (order) {
+          keep.push(order);
+        } else {
+          // A temporary network problem: keep showing what we knew instead of dropping the order.
+          const previous = this.orders().find((o) => o.publicId === result.id);
+          if (previous) keep.push(previous);
         }
       }
-      active.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      this.activeOrders.set(active);
+      keep.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      this.orders.set(keep);
     });
   }
 

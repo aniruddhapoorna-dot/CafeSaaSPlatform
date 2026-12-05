@@ -1,4 +1,13 @@
-import { canCancel, isClosed, isToday, nextStatus, statusLabel, timeAgo } from './order-status';
+import {
+  billTotal,
+  canCancel,
+  canCustomerCancel,
+  isClosed,
+  isToday,
+  nextStatus,
+  statusLabel,
+  timeAgo
+} from './order-status';
 
 describe('order status helpers', () => {
   it('walks forward one step at a time', () => {
@@ -35,5 +44,24 @@ describe('order status helpers', () => {
     const now = new Date(2026, 11, 5, 15, 0, 0);
     expect(isToday(new Date(2026, 11, 5, 1, 0, 0).toISOString(), now)).toBe(true);
     expect(isToday(new Date(2026, 11, 4, 23, 0, 0).toISOString(), now)).toBe(false);
+  });
+
+  it('lets the customer cancel only an order the kitchen has not started', () => {
+    expect(canCustomerCancel('New')).toBe(true);
+    expect(canCustomerCancel('Preparing')).toBe(false);
+    expect(canCustomerCancel('Ready')).toBe(false);
+    expect(canCustomerCancel('Served')).toBe(false);
+    expect(canCustomerCancel('Cancelled')).toBe(false);
+  });
+
+  it('adds up the bill without cancelled orders', () => {
+    expect(billTotal([])).toBe(0);
+    expect(
+      billTotal([
+        { status: 'New', total: 100 },
+        { status: 'Served', total: 50.5 },
+        { status: 'Cancelled', total: 999 }
+      ])
+    ).toBe(150.5);
   });
 });

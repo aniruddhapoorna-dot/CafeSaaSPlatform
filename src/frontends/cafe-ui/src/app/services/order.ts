@@ -15,6 +15,11 @@ export class OrderService {
     return this.http.get<Order>(`/api/orders/${publicId}`);
   }
 
+  /** Customer cancels their own order. The server only allows it while the status is still New. */
+  cancel(publicId: string): Observable<Order> {
+    return this.http.post<Order>(`/api/orders/${publicId}/cancel`, {});
+  }
+
   list(includeClosed: boolean): Observable<Order[]> {
     const params = new HttpParams().set('includeClosed', includeClosed);
     return this.http.get<Order[]>('/api/orders', { params });
