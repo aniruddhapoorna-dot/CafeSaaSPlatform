@@ -42,12 +42,37 @@ describe('OrderService', () => {
     req.flush({});
   });
 
-  it('remembers, recalls, finds and forgets the current order per cafe and table', () => {
-    service.rememberOrder('Demo-Cafe', 3, 'abc');
-    expect(service.recallOrder('demo-cafe', 3)).toBe('abc');
-    expect(service.recallOrder('demo-cafe', 4)).toBeNull();
-    expect(service.findContext('abc')).toEqual({ tenantId: 'demo-cafe', tableId: '3' });
-    service.forgetOrder('demo-cafe', 3);
-    expect(service.recallOrder('demo-cafe', 3)).toBeNull();
+  it('tracks several orders from the same table separately, newest first', () => {
+    service.rememberOrder('Demo-Cafe', 3, 'first');
+    service.rememberOrder('demo-cafe', 3, 'second');
+    service.rememberOrder('demo-cafe', 4, 'other-table');
+
+    expect(service.recallOrders('demo-cafe', 3)).toEqual(['second', 'first']);
+    expect(service.recallOrders('demo-cafe', 4)).toEqual(['other-table']);
+    expect(service.recallOrders('demo-cafe', 5)).toEqual([]);
+    expect(service.findContext('first')).toEqual({ tenantId: 'demo-cafe', tableId: '3' });
+    expect(service.findContext('other-table')).toEqual({ tenantId: 'demo-cafe', tableId: '4' });
+  });
+
+  it('forgets one order without losing the others', () => {
+    service.rememberOrder('demo-cafe', 3, 'a');
+    service.rememberOrder('demo-cafe', 3, 'b');
+    service.forgetOrder('demo-cafe', 3, 'a');
+    expect(service.recallOrders('demo-cafe', 3)).toEqual(['b']);
+    service.forgetOrder('demo-cafe', 3, 'b');
+    expect(service.recallOrders('demo-cafe', 3)).toEqual([]);
+  });
+
+  it('does not store the same order twice', () => {
+    service.rememberOrder('demo-cafe', 3, 'a');
+    service.rememberOrder('demo-cafe', 3, 'a');
+    expect(service.recallOrders('demo-cafe', 3)).toEqual(['a']);
+  });
+
+  it('carries over the single order id saved by the older version', () => {
+    localStorage.setItem('lastOrder:demo-cafe:3', 'old');
+    service.rememberOrder('demo-cafe', 3, 'new');
+    expect(service.recallOrders('demo-cafe', 3)).toEqual(['new', 'old']);
+    expect(localStorage.getItem('lastOrder:demo-cafe:3')).toBeNull();
   });
 });

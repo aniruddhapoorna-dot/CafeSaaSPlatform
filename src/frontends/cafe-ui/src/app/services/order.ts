@@ -24,33 +24,71 @@ export class OrderService {
     return this.http.patch<Order>(`/api/orders/${id}/status`, { status });
   }
 
-  // ---- "your current order" memory, per cafe + table, kept in this browser ----
-  private lastOrderKey(tenantId: string, tableId: number | string): string {
+  // ---- "your orders" memory, per cafe + table, kept in this browser ----
+  // A table can place several orders in one visit; each one is tracked separately.
+  private static readonly MAX_REMEMBERED = 20;
+
+  private ordersKey(tenantId: string, tableId: number | string): string {
+    return `orders:${tenantId.toLowerCase()}:${tableId}`;
+  }
+
+  private legacyKey(tenantId: string, tableId: number | string): string {
     return `lastOrder:${tenantId.toLowerCase()}:${tableId}`;
   }
 
+  private readIds(key: string): string[] {
+    try {
+      const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private writeIds(key: string, ids: string[]): void {
+    try {
+      if (ids.length === 0) {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, JSON.stringify(ids.slice(0, OrderService.MAX_REMEMBERED)));
+      }
+    } catch {
+      /* storage can be blocked; each order page still works from its own URL */
+    }
+  }
+
+  /** Adds a new order to this table's list (newest first). Earlier orders stay tracked. */
   rememberOrder(tenantId: string, tableId: number | string, publicId: string): void {
-    try {
-      localStorage.setItem(this.lastOrderKey(tenantId, tableId), publicId);
-    } catch {
-      /* storage can be blocked; the order page still works from the URL */
-    }
+    const key = this.ordersKey(tenantId, tableId);
+    const ids = this.readIds(key).filter((id) => id !== publicId);
+    this.writeIds(key, [publicId, ...ids]);
   }
 
-  recallOrder(tenantId: string, tableId: number | string): string | null {
-    try {
-      return localStorage.getItem(this.lastOrderKey(tenantId, tableId));
-    } catch {
-      return null;
-    }
-  }
+  /** Every order this browser placed from this table that we still follow, newest first. */
+  recallOrders(tenantId: string, tableId: number | string): string[] {
+    const key = this.ordersKey(tenantId, tableId);
+    const ids = this.readIds(key);
 
-  forgetOrder(tenantId: string, tableId: number | string): void {
+    // Older versions kept just one order id under another key; carry it over once.
     try {
-      localStorage.removeItem(this.lastOrderKey(tenantId, tableId));
+      const legacy = localStorage.getItem(this.legacyKey(tenantId, tableId));
+      if (legacy) {
+        localStorage.removeItem(this.legacyKey(tenantId, tableId));
+        if (!ids.includes(legacy)) {
+          ids.push(legacy);
+          this.writeIds(key, ids);
+        }
+      }
     } catch {
       /* ignore */
     }
+    return ids;
+  }
+
+  /** Stop following one order (it was served, cancelled or no longer exists). */
+  forgetOrder(tenantId: string, tableId: number | string, publicId: string): void {
+    const key = this.ordersKey(tenantId, tableId);
+    this.writeIds(key, this.readIds(key).filter((id) => id !== publicId));
   }
 
   /** Which cafe and table did this order come from? Looked up from the browser's own memory. */
@@ -58,7 +96,8 @@ export class OrderService {
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key?.startsWith('lastOrder:') && localStorage.getItem(key) === publicId) {
+        if (!key?.startsWith('orders:')) continue;
+        if (this.readIds(key).includes(publicId)) {
           const [, tenantId, tableId] = key.split(':');
           if (tenantId && tableId) {
             return { tenantId, tableId };

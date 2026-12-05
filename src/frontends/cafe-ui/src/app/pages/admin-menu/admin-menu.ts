@@ -11,7 +11,11 @@ interface Draft {
   category: string;
   price: string;
   isAvailable: boolean;
+  /** True while the owner is typing a brand-new category instead of picking an existing one. */
+  addingCategory: boolean;
 }
+
+const NEW_CATEGORY = '__new__';
 
 const emptyDraft = (): Draft => ({
   id: null,
@@ -19,7 +23,8 @@ const emptyDraft = (): Draft => ({
   description: '',
   category: '',
   price: '',
-  isAvailable: true
+  isAvailable: true,
+  addingCategory: false
 });
 
 @Component({
@@ -30,6 +35,8 @@ const emptyDraft = (): Draft => ({
       .dish { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
       .dish-info { flex: 1; min-width: 180px; }
       .off { opacity: 0.6; }
+      textarea.input { resize: vertical; min-height: 84px; font: inherit; }
+      .link { background: none; border: 0; padding: 0; color: var(--primary, #2563eb); cursor: pointer; font: inherit; text-decoration: underline; }
       .grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
       @media (min-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } .full { grid-column: 1 / -1; } }
     `
@@ -58,12 +65,20 @@ const emptyDraft = (): Draft => ({
             </div>
             <div class="field">
               <label for="category">Category</label>
-              <input id="category" class="input" maxlength="50" required list="categories" placeholder="Beverages, Snacks…" [value]="d.category" (input)="patch('category', $event)" />
-              <datalist id="categories">
-                @for (c of categories(); track c) {
-                  <option [value]="c"></option>
+              @if (categories().length > 0 && !d.addingCategory) {
+                <select id="category" class="input" required [value]="d.category" (change)="pickCategory($event)">
+                  <option value="" disabled [selected]="!d.category">Choose a category…</option>
+                  @for (c of categories(); track c) {
+                    <option [value]="c" [selected]="c === d.category">{{ c }}</option>
+                  }
+                  <option [value]="newCategoryValue">+ New category…</option>
+                </select>
+              } @else {
+                <input id="category" class="input" maxlength="50" required placeholder="New category, e.g. Desserts" [value]="d.category" (input)="patch('category', $event)" />
+                @if (categories().length > 0) {
+                  <button class="link small" type="button" (click)="useExistingCategory()">Pick an existing category instead</button>
                 }
-              </datalist>
+              }
             </div>
             <div class="field">
               <label for="price">Price (₹)</label>
@@ -74,8 +89,9 @@ const emptyDraft = (): Draft => ({
               Available to order
             </label>
             <div class="field full">
-              <label for="description">Description <span class="muted small">(optional)</span></label>
-              <input id="description" class="input" maxlength="500" [value]="d.description" (input)="patch('description', $event)" />
+              <label for="description">Description <span class="muted small">(optional, shown to customers under the name)</span></label>
+              <textarea id="description" class="input" rows="3" maxlength="500" placeholder="e.g. Grilled vegetables with cheese. Served with fries." [value]="d.description" (input)="patch('description', $event)"></textarea>
+              <span class="muted small">{{ d.description.length }}/500</span>
             </div>
           </div>
           @if (formError()) {
@@ -129,6 +145,8 @@ export class AdminMenu {
   readonly saving = signal(false);
   readonly busy = signal<number | null>(null);
 
+  readonly newCategoryValue = NEW_CATEGORY;
+
   readonly categories = computed(() => [...new Set(this.items().map((i) => i.category))].sort());
   readonly groups = computed(() =>
     this.categories().map((category) => ({
@@ -158,7 +176,22 @@ export class AdminMenu {
 
   startAdd(): void {
     this.formError.set(null);
-    this.draft.set(emptyDraft());
+    // With no categories yet, go straight to typing the first one.
+    this.draft.set({ ...emptyDraft(), addingCategory: this.categories().length === 0 });
+  }
+
+  pickCategory(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.draft.update((d) => {
+      if (!d) return d;
+      return value === NEW_CATEGORY
+        ? { ...d, category: '', addingCategory: true }
+        : { ...d, category: value, addingCategory: false };
+    });
+  }
+
+  useExistingCategory(): void {
+    this.draft.update((d) => (d ? { ...d, category: '', addingCategory: false } : d));
   }
 
   startEdit(item: MenuItem): void {
@@ -169,13 +202,14 @@ export class AdminMenu {
       description: item.description,
       category: item.category,
       price: String(item.price),
-      isAvailable: item.isAvailable
+      isAvailable: item.isAvailable,
+      addingCategory: false
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   patch(field: 'name' | 'description' | 'category' | 'price', event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
+    const value = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
     this.draft.update((d) => (d ? { ...d, [field]: value } : d));
   }
 
@@ -195,10 +229,14 @@ export class AdminMenu {
       return;
     }
 
+    // "snacks" and "Snacks" are the same category: reuse the existing spelling.
+    const typed = d.category.trim();
+    const category = this.categories().find((c) => c.toLowerCase() === typed.toLowerCase()) ?? typed;
+
     const request: MenuItemRequest = {
       name: d.name.trim(),
       description: d.description.trim() || undefined,
-      category: d.category.trim(),
+      category,
       price,
       isAvailable: d.isAvailable
     };

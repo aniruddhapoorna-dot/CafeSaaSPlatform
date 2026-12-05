@@ -1,13 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { InrPipe } from '../../pipes/inr.pipe';
 import { CartService } from '../../services/cart';
 import { MenuItem, Order, TenantInfo } from '../../services/models';
 import { MenuService } from '../../services/menu';
 import { OrderService } from '../../services/order';
-import { isClosed, statusLabel } from '../../services/order-status';
+import { isClosed, statusLabel, timeAgo } from '../../services/order-status';
 import { TenantService } from '../../services/tenant';
 
 @Component({
@@ -55,14 +55,19 @@ import { TenantService } from '../../services/tenant';
           </div>
         </header>
 
-        @if (currentOrder(); as order) {
-          <a class="card banner alert-ok" style="margin-bottom: 12px" [routerLink]="['/order', order.publicId]">
-            <span>
-              <span class="bold">Your current order</span><br />
-              <span class="small">{{ statusText(order) }}</span>
-            </span>
-            <span class="bold">Track →</span>
-          </a>
+        @if (activeOrders().length > 0) {
+          <section class="stack" style="margin-bottom: 14px">
+            <h2>Your orders</h2>
+            @for (order of activeOrders(); track order.publicId) {
+              <a class="card banner alert-ok" [routerLink]="['/order', order.publicId]">
+                <span>
+                  <span class="bold">{{ summary(order) }}</span><br />
+                  <span class="small">{{ statusText(order) }} · {{ ago(order) }}</span>
+                </span>
+                <span class="bold">Track →</span>
+              </a>
+            }
+          </section>
         }
 
         @if (categories().length > 1) {
@@ -168,6 +173,7 @@ export class CustomerMenu {
   private readonly tenantService = inject(TenantService);
   private readonly menuService = inject(MenuService);
   private readonly orderService = inject(OrderService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly cart = inject(CartService);
 
   readonly tenantId = signal('');
@@ -177,7 +183,8 @@ export class CustomerMenu {
   readonly loading = signal(true);
   readonly error = signal<{ title: string; body: string; retry: boolean } | null>(null);
   readonly activeCategory = signal<string | null>(null);
-  readonly currentOrder = signal<Order | null>(null);
+  /** Orders from this table (placed on this device) that are not served or cancelled yet, newest first. */
+  readonly activeOrders = signal<Order[]>([]);
 
   readonly sheetOpen = signal(false);
   readonly notes = signal('');
@@ -200,6 +207,10 @@ export class CustomerMenu {
     this.tenantId.set((params.get('tenantId') ?? '').trim().toLowerCase());
     this.tableId.set(params.get('tableId') ?? '');
     this.load();
+
+    // Keep the statuses on this page fresh without needing a reload.
+    const timer = setInterval(() => this.loadActiveOrders(), 15000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
   load(): void {
@@ -225,7 +236,7 @@ export class CustomerMenu {
         this.menu.set(menu);
         this.cart.reconcile(menu);
         this.loading.set(false);
-        this.loadCurrentOrder();
+        this.loadActiveOrders();
       },
       error: (err: unknown) => {
         this.loading.set(false);
@@ -246,28 +257,52 @@ export class CustomerMenu {
     });
   }
 
-  private loadCurrentOrder(): void {
-    const publicId = this.orderService.recallOrder(this.tenantId(), this.tableId());
-    if (!publicId) return;
-    this.orderService.get(publicId).subscribe({
-      next: (order) => {
-        if (isClosed(order.status)) {
-          this.orderService.forgetOrder(this.tenantId(), this.tableId());
-          this.currentOrder.set(null);
-        } else {
-          this.currentOrder.set(order);
-        }
-      },
-      error: (err: unknown) => {
-        if (err instanceof HttpErrorResponse && err.status === 404) {
-          this.orderService.forgetOrder(this.tenantId(), this.tableId());
+  private loadActiveOrders(): void {
+    const tenantId = this.tenantId();
+    const tableId = this.tableId();
+    if (!tenantId || !tableId) return;
+
+    const ids = this.orderService.recallOrders(tenantId, tableId);
+    if (ids.length === 0) {
+      this.activeOrders.set([]);
+      return;
+    }
+
+    forkJoin(
+      ids.map((id) =>
+        this.orderService.get(id).pipe(
+          map((order) => ({ id, order, gone: false })),
+          catchError((err: unknown) =>
+            of({ id, order: null as Order | null, gone: err instanceof HttpErrorResponse && err.status === 404 })
+          )
+        )
+      )
+    ).subscribe((results) => {
+      const active: Order[] = [];
+      for (const result of results) {
+        if (result.gone || (result.order && isClosed(result.order.status))) {
+          this.orderService.forgetOrder(tenantId, tableId, result.id);
+        } else if (result.order) {
+          active.push(result.order);
         }
       }
+      active.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      this.activeOrders.set(active);
     });
   }
 
   statusText(order: Order): string {
     return statusLabel(order.status);
+  }
+
+  /** "2× Masala Chai, Veg Sandwich": enough to tell two orders from the same table apart. */
+  summary(order: Order): string {
+    const text = order.items.map((i) => (i.quantity > 1 ? `${i.quantity}× ${i.name}` : i.name)).join(', ');
+    return text.length > 44 ? `${text.slice(0, 43)}…` : text;
+  }
+
+  ago(order: Order): string {
+    return timeAgo(order.createdAt);
   }
 
   addLine(menuItemId: number): void {
