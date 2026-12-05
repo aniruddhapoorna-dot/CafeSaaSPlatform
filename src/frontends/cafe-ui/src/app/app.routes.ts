@@ -26,6 +26,10 @@ export const routes: Routes = [
           import('./pages/admin-orders/admin-orders').then((m) => m.AdminOrders)
       },
       {
+        path: 'bills',
+        loadComponent: () => import('./pages/admin-bills/admin-bills').then((m) => m.AdminBills)
+      },
+      {
         path: 'menu',
         loadComponent: () => import('./pages/admin-menu/admin-menu').then((m) => m.AdminMenu)
       },

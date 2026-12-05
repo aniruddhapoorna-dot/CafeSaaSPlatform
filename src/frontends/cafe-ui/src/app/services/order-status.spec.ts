@@ -58,9 +58,10 @@ describe('order status helpers', () => {
     expect(billTotal([])).toBe(0);
     expect(
       billTotal([
-        { status: 'New', total: 100 },
-        { status: 'Served', total: 50.5 },
-        { status: 'Cancelled', total: 999 }
+        { status: 'New', total: 100, paidAt: null },
+        { status: 'Served', total: 50.5, paidAt: null },
+        { status: 'Cancelled', total: 999, paidAt: null },
+        { status: 'Served', total: 300, paidAt: '2026-12-05T12:00:00Z' }
       ])
     ).toBe(150.5);
   });

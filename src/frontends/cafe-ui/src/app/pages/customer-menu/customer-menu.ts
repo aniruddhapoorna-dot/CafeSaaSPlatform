@@ -11,7 +11,7 @@ import { billTotal, isClosed, statusLabel, timeAgo } from '../../services/order-
 import { TenantService } from '../../services/tenant';
 
 /** Orders stay on the menu page (and in the bill) for this long after they were placed. */
-const ORDER_MEMORY_MS = 6 * 60 * 60 * 1000;
+const ORDER_MEMORY_MS = 4 * 60 * 60 * 1000;
 
 @Component({
   selector: 'app-customer-menu',
@@ -206,7 +206,7 @@ export class CustomerMenu {
   /** Orders from this table placed on this device in the last few hours, newest first (served ones count towards the bill). */
   readonly orders = signal<Order[]>([]);
   readonly activeOrders = computed(() => this.orders().filter((o) => !isClosed(o.status)));
-  /** What the customer owes so far: all their orders that were not cancelled. */
+  /** What the customer owes so far: their orders that were not cancelled and not paid at the counter yet. */
   readonly bill = computed(() => billTotal(this.orders()));
 
   readonly sheetOpen = signal(false);
@@ -305,8 +305,9 @@ export class CustomerMenu {
       for (const result of results) {
         const order = result.order;
         const tooOld = order ? Date.now() - new Date(order.createdAt).getTime() > ORDER_MEMORY_MS : false;
-        if (result.gone || tooOld || order?.status === 'Cancelled') {
-          // Cancelled or very old orders no longer matter to the customer or the bill.
+        const settled = !!order && !!order.paidAt && isClosed(order.status);
+        if (result.gone || tooOld || order?.status === 'Cancelled' || settled) {
+          // Cancelled, very old, or served-and-paid orders no longer matter to the customer or the bill.
           this.orderService.forgetOrder(tenantId, tableId, result.id);
         } else if (order) {
           keep.push(order);

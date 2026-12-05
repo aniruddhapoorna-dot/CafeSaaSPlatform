@@ -55,6 +55,21 @@ public class OrderRepository : IOrderRepository
             .ToListAsync();
     }
 
+    public Task<List<Order>> GetUnpaidAsync(string tenantId)
+        => _context.Orders
+            .AsNoTracking()
+            .Include(o => o.Items)
+            .Where(o => o.TenantId == tenantId && o.PaidAt == null && o.Status != OrderStatus.Cancelled)
+            .OrderBy(o => o.CreatedAt)
+            .ToListAsync();
+
+    public Task<List<Order>> GetUnpaidForTableForUpdateAsync(string tenantId, int tableNumber)
+        => _context.Orders
+            .Include(o => o.Items)
+            .Where(o => o.TenantId == tenantId && o.TableNumber == tableNumber
+                        && o.PaidAt == null && o.Status != OrderStatus.Cancelled)
+            .ToListAsync();
+
     public Task<bool> TableExistsAsync(string tenantId, int tableNumber)
         => _context.CafeTables.AnyAsync(t => t.TenantId == tenantId && t.Number == tableNumber);
 

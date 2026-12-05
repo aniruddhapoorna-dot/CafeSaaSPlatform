@@ -60,7 +60,7 @@ export function canCustomerCancel(status: OrderStatus): boolean {
   return status === 'New';
 }
 
-/** What the customer owes so far: every order that was not cancelled, served or not. */
-export function billTotal(orders: Pick<Order, 'status' | 'total'>[]): number {
-  return orders.filter((o) => o.status !== 'Cancelled').reduce((sum, o) => sum + o.total, 0);
+/** What the customer owes so far: every order that is neither cancelled nor already paid at the counter. */
+export function billTotal(orders: Pick<Order, 'status' | 'total' | 'paidAt'>[]): number {
+  return orders.filter((o) => o.status !== 'Cancelled' && !o.paidAt).reduce((sum, o) => sum + o.total, 0);
 }

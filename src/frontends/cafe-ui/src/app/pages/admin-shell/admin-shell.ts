@@ -22,6 +22,7 @@ import { AuthService } from '../../services/auth';
         <span class="brand">☕ {{ auth.tenantId() }}</span>
         <nav aria-label="Admin">
           <a class="nav-link" routerLink="orders" routerLinkActive="active">Orders</a>
+          <a class="nav-link" routerLink="bills" routerLinkActive="active">Bills</a>
           <a class="nav-link" routerLink="menu" routerLinkActive="active">Menu</a>
           <a class="nav-link" routerLink="tables" routerLinkActive="active">Tables &amp; QR</a>
         </nav>

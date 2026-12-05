@@ -41,6 +41,7 @@ public class OrderResponse
     public decimal Total { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    public DateTime? PaidAt { get; set; }
     public List<OrderLineResponse> Items { get; set; } = new();
 
     public static OrderResponse From(Order order) => new()
@@ -53,6 +54,8 @@ public class OrderResponse
         Total = order.Total,
         CreatedAt = order.CreatedAt,
         UpdatedAt = order.UpdatedAt,
+        // SQLite hands back DateTime with Kind=Unspecified; mark it UTC so the JSON ends in "Z".
+        PaidAt = order.PaidAt.HasValue ? DateTime.SpecifyKind(order.PaidAt.Value, DateTimeKind.Utc) : null,
         Items = order.Items
             .Select(i => new OrderLineResponse
             {
@@ -71,4 +74,12 @@ public class OrderLineResponse
     public string Name { get; set; } = string.Empty;
     public decimal UnitPrice { get; set; }
     public int Quantity { get; set; }
+}
+
+/// <summary>One table's unpaid orders and what the customer owes for them.</summary>
+public class TableBillResponse
+{
+    public int TableNumber { get; set; }
+    public decimal Total { get; set; }
+    public List<OrderResponse> Orders { get; set; } = new();
 }

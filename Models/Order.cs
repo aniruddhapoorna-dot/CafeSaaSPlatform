@@ -30,6 +30,9 @@ public class Order
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>Set when staff take payment at the counter. Null means the customer still owes this order.</summary>
+    public DateTime? PaidAt { get; set; }
+
     public List<OrderItem> Items { get; set; } = new();
 }
 

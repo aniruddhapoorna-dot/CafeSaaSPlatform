@@ -33,7 +33,16 @@ export interface Order {
   total: number;
   createdAt: string;
   updatedAt: string;
+  /** When staff took payment; null while the customer still owes this order. */
+  paidAt: string | null;
   items: OrderLine[];
+}
+
+/** One table's unpaid orders (all phones combined) and the total owed. */
+export interface TableBill {
+  tableNumber: number;
+  total: number;
+  orders: Order[];
 }
 
 export interface CreateOrderRequest {
