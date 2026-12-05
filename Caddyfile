@@ -1,0 +1,6 @@
+# Caddy gets and renews the HTTPS certificate by itself when DOMAIN is a real domain name.
+# WebSockets (the live order updates) pass through reverse_proxy without extra settings.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:8080
+}

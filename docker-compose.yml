@@ -1,0 +1,48 @@
+# Production setup for a single VPS: the app + Caddy (automatic HTTPS).
+# Usage on the server:  cp .env.example .env   (edit it)   then   docker compose up -d --build
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      JwtSettings__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      # Creates the first cafe the first time the database is empty. Safe to leave in place afterwards.
+      Bootstrap__TenantId: ${CAFE_ID:-mysuru-coffee-bar}
+      Bootstrap__TenantName: ${CAFE_NAME:-Mysuru Coffee Bar}
+      Bootstrap__AdminUsername: ${ADMIN_USERNAME:-owner}
+      Bootstrap__AdminPassword: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      Bootstrap__TableCount: ${TABLE_COUNT:-10}
+    volumes:
+      - cafe_data:/data            # the SQLite database lives here and survives rebuilds
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /healthz HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q 200 <&3'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # Your domain (e.g. order.example.com) for automatic HTTPS, or ":80" to test over plain HTTP.
+      DOMAIN: ${DOMAIN::80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data           # certificates
+      - caddy_config:/config
+
+volumes:
+  cafe_data:
+  caddy_data:
+  caddy_config:

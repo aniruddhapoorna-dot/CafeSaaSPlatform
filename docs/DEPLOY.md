@@ -1,4 +1,33 @@
-# Deploy (Fly.io, one machine, SQLite on a volume)
+# Deploy on a Hostinger VPS (Docker + Caddy, SQLite on a volume)
+
+The app and the database run in Docker on one small VPS. Caddy sits in front and handles HTTPS automatically.
+Files: `Dockerfile`, `docker-compose.yml`, `Caddyfile`, `.env.example`.
+
+## On the server (after you have an Ubuntu VPS and its terminal)
+1. Install Docker if the image did not include it: `curl -fsSL https://get.docker.com | sh`
+2. Get the code: `git clone --branch pilot-build https://github.com/aniruddhapoorna-dot/CafeSaaSPlatform.git cafe && cd cafe`
+3. Create the settings file: `cp .env.example .env`, then `nano .env` and fill in `JWT_KEY` (run `openssl rand -base64 48` and paste the result) and `ADMIN_PASSWORD`. Set `DOMAIN` once your domain points at the server; leave `:80` to test first.
+4. Start it: `docker compose up -d --build` (the first build takes several minutes).
+5. Check: `docker compose ps` (both running) and open `http://<server-ip>/healthz`.
+
+## Updating later
+`cd cafe && git pull && docker compose up -d --build`. The database volume is kept.
+
+## Backups (do this nightly for the first week)
+The database is one file in the `cafe_data` volume. After closing time:
+`docker compose stop app && docker run --rm -v cafe_cafe_data:/data -v "$PWD":/backup alpine cp /data/cafe.db /backup/cafe-$(date +%F).db && docker compose start app`
+(the volume name is `<folder>_cafe_data`; check with `docker volume ls`). Also enable Hostinger's own backups/snapshots if your plan offers them.
+
+## Logs
+`docker compose logs -f app`
+
+## Changing the data model later
+The schema is created with `EnsureCreated` (fine for the pilot). Before you change the entities, move to EF Core migrations, otherwise existing databases will not be updated.
+
+---
+
+# Alternative: Fly.io (one machine, SQLite on a volume)
+
 
 Why this shape: the API serves the Angular app too, so there is one thing to deploy. SQLite is a single file, so run
 **exactly one machine** with a **volume**; WebSockets (SignalR) work out of the box. Any host that runs a Docker image
