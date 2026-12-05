@@ -8,7 +8,7 @@ Angular + ASP.NET Core 8 + SQLite, real-time with SignalR. Work is tracked on th
 Prerequisites: .NET 8 SDK, Node 22+.
 
 ```
-# 1. API (http://localhost:5110) - first run seeds "demo-cafe" with a menu and 10 tables
+# 1. API (http://localhost:5110) - first run seeds "mysuru-coffee-bar" with a menu and 10 tables
 dotnet run --launch-profile http
 
 # 2. Angular dev server (http://localhost:4200, proxies /api and /hubs to the API)
@@ -17,7 +17,7 @@ npm install
 npm start
 ```
 
-Open `http://localhost:4200/cafe/demo-cafe/table/1` as a customer and `http://localhost:4200/admin/login` as staff.
+Open `http://localhost:4200/cafe/mysuru-coffee-bar/table/1` as a customer and `http://localhost:4200/admin/login` as staff.
 The demo admin is `admin`; the password is printed once in the API console on first run, or set it first:
 `dotnet user-secrets set "Seed:AdminPassword" "pick-a-password"` (before the first run, or delete `cafe.db` to reseed).
 

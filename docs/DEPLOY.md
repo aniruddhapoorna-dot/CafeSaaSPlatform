@@ -18,7 +18,7 @@ and offers a persistent disk works the same way (Render with a disk, Railway wit
    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
    $key = [Convert]::ToBase64String($bytes)
    fly secrets set JwtSettings__Key="$key" `
-     Bootstrap__TenantId="mycafe" Bootstrap__TenantName="My Cafe" `
+     Bootstrap__TenantId="mysuru-coffee-bar" Bootstrap__TenantName="Mysuru Coffee Bar" `
      Bootstrap__AdminUsername="owner" Bootstrap__AdminPassword="choose-a-long-password" Bootstrap__TableCount="12"
    ```
    `Bootstrap__*` only runs when the database has no cafes yet. It creates the cafe, the admin login and the tables.
@@ -41,5 +41,5 @@ The schema is created with `EnsureCreated` (fine for the pilot). Before you chan
 migrations (`dotnet ef migrations add Initial`), otherwise existing databases will not be updated.
 
 ## Custom domain
-`fly certs add order.mycafe.com`, then add the DNS records it prints. QR codes use the address you are browsing when you
+`fly certs add order.mysurucoffeebar.com`, then add the DNS records it prints. QR codes use the address you are browsing when you
 print them, so open the admin on the final domain before printing.

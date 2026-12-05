@@ -10,7 +10,7 @@ describe('CartService', () => {
   beforeEach(() => {
     sessionStorage.clear();
     cart = TestBed.inject(CartService);
-    cart.init('demo-cafe', 3);
+    cart.init('mysuru-coffee-bar', 3);
   });
 
   it('adds items, counts them and totals the price', () => {
@@ -40,15 +40,15 @@ describe('CartService', () => {
 
   it('persists per cafe and table in sessionStorage', () => {
     cart.add(chai);
-    cart.init('demo-cafe', 4);
+    cart.init('mysuru-coffee-bar', 4);
     expect(cart.count()).toBe(0);
-    cart.init('DEMO-cafe', 3);
+    cart.init('MYSURU-coffee-bar', 3);
     expect(cart.quantityOf(1)).toBe(1);
   });
 
   it('ignores corrupt stored data', () => {
-    sessionStorage.setItem('cart:demo-cafe:9', '{not json');
-    cart.init('demo-cafe', 9);
+    sessionStorage.setItem('cart:mysuru-coffee-bar:9', '{not json');
+    cart.init('mysuru-coffee-bar', 9);
     expect(cart.lines()).toEqual([]);
   });
 
@@ -65,6 +65,6 @@ describe('CartService', () => {
     cart.add(chai);
     cart.clear();
     expect(cart.count()).toBe(0);
-    expect(sessionStorage.getItem('cart:demo-cafe:3')).toBe('[]');
+    expect(sessionStorage.getItem('cart:mysuru-coffee-bar:3')).toBe('[]');
   });
 });

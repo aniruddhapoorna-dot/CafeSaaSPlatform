@@ -8,7 +8,7 @@ namespace CafeOrderSystem.Data;
 /// <summary>
 /// Creates the first cafe when the database is empty.
 ///  - If Bootstrap:TenantId is configured (any environment): creates that cafe, its admin login and tables.
-///  - Otherwise, in Development only: creates a "demo-cafe" with a sample menu.
+///  - Otherwise, in Development only: creates "mysuru-coffee-bar" (Mysuru Coffee Bar) with a sample menu.
 /// </summary>
 public static class DbSeeder
 {
@@ -70,7 +70,7 @@ public static class DbSeeder
 
     private static async Task SeedDemoAsync(CafeDbContext db, IConfiguration config, ILogger logger)
     {
-        var tenant = new Tenant { Id = "demo-cafe", Name = "Demo Cafe" };
+        var tenant = new Tenant { Id = "mysuru-coffee-bar", Name = "Mysuru Coffee Bar" };
         db.Tenants.Add(tenant);
 
         // Password comes from user-secrets (Seed:AdminPassword); otherwise one is generated and shown once.
@@ -101,11 +101,11 @@ public static class DbSeeder
 
         await db.SaveChangesAsync();
 
-        logger.LogInformation("Seeded demo cafe 'demo-cafe' with 10 tables and 8 menu items.");
+        logger.LogInformation("Seeded Mysuru Coffee Bar 'mysuru-coffee-bar' with 10 tables and 8 menu items.");
         if (generated)
         {
             logger.LogWarning(
-                "Generated admin login for demo-cafe -> username: admin  password: {Password}  " +
+                "Generated admin login for mysuru-coffee-bar -> username: admin  password: {Password}  " +
                 "(shown only once; set Seed:AdminPassword with user-secrets to choose your own)",
                 adminPassword);
         }

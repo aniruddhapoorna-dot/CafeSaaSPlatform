@@ -32,11 +32,11 @@ describe('ScanInfo page', () => {
 describe('AdminLogin page', () => {
   it('prefills the last cafe and disables sign-in until filled', () => {
     setup(AdminLogin);
-    localStorage.setItem('lastTenant', 'demo-cafe');
+    localStorage.setItem('lastTenant', 'mysuru-coffee-bar');
     const fixture = TestBed.createComponent(AdminLogin);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect((el.querySelector('#tenant') as HTMLInputElement).value).toBe('demo-cafe');
+    expect((el.querySelector('#tenant') as HTMLInputElement).value).toBe('mysuru-coffee-bar');
     expect((el.querySelector('button[type=submit]') as HTMLButtonElement).disabled).toBe(true);
   });
 });
@@ -48,17 +48,17 @@ describe('CustomerMenu page', () => {
   ];
 
   it('loads the cafe and menu, and adds to the cart', () => {
-    setup(CustomerMenu, { tenantId: 'Demo-Cafe', tableId: '3' });
+    setup(CustomerMenu, { tenantId: 'Mysuru-Coffee-Bar', tableId: '3' });
     const fixture = TestBed.createComponent(CustomerMenu);
     const http = TestBed.inject(HttpTestingController);
 
-    http.expectOne('/api/tenant').flush({ id: 'demo-cafe', name: 'Demo Cafe' });
+    http.expectOne('/api/tenant').flush({ id: 'mysuru-coffee-bar', name: 'Mysuru Coffee Bar' });
     http.expectOne('/api/menu').flush(menu);
     fixture.detectChanges();
 
     const el: HTMLElement = fixture.nativeElement;
-    expect(sessionStorage.getItem('tenantId')).toBe('demo-cafe');
-    expect(el.textContent).toContain('Demo Cafe');
+    expect(sessionStorage.getItem('tenantId')).toBe('mysuru-coffee-bar');
+    expect(el.textContent).toContain('Mysuru Coffee Bar');
     expect(el.textContent).toContain('Table 3');
     expect(el.textContent).toContain('Chai');
     expect(el.textContent).toContain('Brownie');
@@ -82,7 +82,7 @@ describe('CustomerMenu page', () => {
   });
 
   it('rejects a QR code with a bad table number without calling the API', () => {
-    setup(CustomerMenu, { tenantId: 'demo-cafe', tableId: 'abc' });
+    setup(CustomerMenu, { tenantId: 'mysuru-coffee-bar', tableId: 'abc' });
     const fixture = TestBed.createComponent(CustomerMenu);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();

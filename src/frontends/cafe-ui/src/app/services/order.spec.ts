@@ -50,36 +50,36 @@ describe('OrderService', () => {
   });
 
   it('tracks several orders from the same table separately, newest first', () => {
-    service.rememberOrder('Demo-Cafe', 3, 'first');
-    service.rememberOrder('demo-cafe', 3, 'second');
-    service.rememberOrder('demo-cafe', 4, 'other-table');
+    service.rememberOrder('Mysuru-Coffee-Bar', 3, 'first');
+    service.rememberOrder('mysuru-coffee-bar', 3, 'second');
+    service.rememberOrder('mysuru-coffee-bar', 4, 'other-table');
 
-    expect(service.recallOrders('demo-cafe', 3)).toEqual(['second', 'first']);
-    expect(service.recallOrders('demo-cafe', 4)).toEqual(['other-table']);
-    expect(service.recallOrders('demo-cafe', 5)).toEqual([]);
-    expect(service.findContext('first')).toEqual({ tenantId: 'demo-cafe', tableId: '3' });
-    expect(service.findContext('other-table')).toEqual({ tenantId: 'demo-cafe', tableId: '4' });
+    expect(service.recallOrders('mysuru-coffee-bar', 3)).toEqual(['second', 'first']);
+    expect(service.recallOrders('mysuru-coffee-bar', 4)).toEqual(['other-table']);
+    expect(service.recallOrders('mysuru-coffee-bar', 5)).toEqual([]);
+    expect(service.findContext('first')).toEqual({ tenantId: 'mysuru-coffee-bar', tableId: '3' });
+    expect(service.findContext('other-table')).toEqual({ tenantId: 'mysuru-coffee-bar', tableId: '4' });
   });
 
   it('forgets one order without losing the others', () => {
-    service.rememberOrder('demo-cafe', 3, 'a');
-    service.rememberOrder('demo-cafe', 3, 'b');
-    service.forgetOrder('demo-cafe', 3, 'a');
-    expect(service.recallOrders('demo-cafe', 3)).toEqual(['b']);
-    service.forgetOrder('demo-cafe', 3, 'b');
-    expect(service.recallOrders('demo-cafe', 3)).toEqual([]);
+    service.rememberOrder('mysuru-coffee-bar', 3, 'a');
+    service.rememberOrder('mysuru-coffee-bar', 3, 'b');
+    service.forgetOrder('mysuru-coffee-bar', 3, 'a');
+    expect(service.recallOrders('mysuru-coffee-bar', 3)).toEqual(['b']);
+    service.forgetOrder('mysuru-coffee-bar', 3, 'b');
+    expect(service.recallOrders('mysuru-coffee-bar', 3)).toEqual([]);
   });
 
   it('does not store the same order twice', () => {
-    service.rememberOrder('demo-cafe', 3, 'a');
-    service.rememberOrder('demo-cafe', 3, 'a');
-    expect(service.recallOrders('demo-cafe', 3)).toEqual(['a']);
+    service.rememberOrder('mysuru-coffee-bar', 3, 'a');
+    service.rememberOrder('mysuru-coffee-bar', 3, 'a');
+    expect(service.recallOrders('mysuru-coffee-bar', 3)).toEqual(['a']);
   });
 
   it('carries over the single order id saved by the older version', () => {
-    localStorage.setItem('lastOrder:demo-cafe:3', 'old');
-    service.rememberOrder('demo-cafe', 3, 'new');
-    expect(service.recallOrders('demo-cafe', 3)).toEqual(['new', 'old']);
-    expect(localStorage.getItem('lastOrder:demo-cafe:3')).toBeNull();
+    localStorage.setItem('lastOrder:mysuru-coffee-bar:3', 'old');
+    service.rememberOrder('mysuru-coffee-bar', 3, 'new');
+    expect(service.recallOrders('mysuru-coffee-bar', 3)).toEqual(['new', 'old']);
+    expect(localStorage.getItem('lastOrder:mysuru-coffee-bar:3')).toBeNull();
   });
 });

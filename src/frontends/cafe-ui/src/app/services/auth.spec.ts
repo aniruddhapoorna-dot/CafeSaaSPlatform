@@ -23,30 +23,30 @@ describe('AuthService', () => {
   });
 
   it('posts to the relative login URL and stores token, tenant and last tenant', () => {
-    service.login({ username: 'admin', password: 'x', tenantId: 'demo-cafe' }).subscribe();
+    service.login({ username: 'admin', password: 'x', tenantId: 'mysuru-coffee-bar' }).subscribe();
     const req = httpMock.expectOne('/api/auth/login');
     expect(req.request.method).toBe('POST');
-    req.flush({ token: 'jwt-token', username: 'admin', tenantId: 'demo-cafe', role: 'Admin' });
+    req.flush({ token: 'jwt-token', username: 'admin', tenantId: 'mysuru-coffee-bar', role: 'Admin' });
 
     expect(service.isAuthenticated()).toBe(true);
-    expect(service.tenantId()).toBe('demo-cafe');
+    expect(service.tenantId()).toBe('mysuru-coffee-bar');
     expect(localStorage.getItem('admin_token')).toBe('jwt-token');
-    expect(localStorage.getItem('tenantId')).toBe('demo-cafe');
-    expect(localStorage.getItem('lastTenant')).toBe('demo-cafe');
+    expect(localStorage.getItem('tenantId')).toBe('mysuru-coffee-bar');
+    expect(localStorage.getItem('lastTenant')).toBe('mysuru-coffee-bar');
   });
 
   it('logout clears the session but remembers the last cafe for the login form', () => {
     service.login({ username: 'admin', password: 'x' }).subscribe();
     httpMock
       .expectOne('/api/auth/login')
-      .flush({ token: 't', username: 'admin', tenantId: 'demo-cafe', role: 'Admin' });
+      .flush({ token: 't', username: 'admin', tenantId: 'mysuru-coffee-bar', role: 'Admin' });
 
     service.logout();
 
     expect(service.isAuthenticated()).toBe(false);
     expect(localStorage.getItem('admin_token')).toBeNull();
     expect(localStorage.getItem('tenantId')).toBeNull();
-    expect(localStorage.getItem('lastTenant')).toBe('demo-cafe');
+    expect(localStorage.getItem('lastTenant')).toBe('mysuru-coffee-bar');
   });
 
   it('sends both passwords when changing the password', () => {

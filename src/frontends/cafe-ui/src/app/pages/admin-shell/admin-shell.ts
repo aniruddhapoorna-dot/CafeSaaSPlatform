@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../services/auth';
+import { TenantService } from '../../services/tenant';
 
 @Component({
   selector: 'app-admin-shell',
@@ -19,7 +21,7 @@ import { AuthService } from '../../services/auth';
   template: `
     <header class="no-print">
       <div class="bar">
-        <span class="brand">☕ {{ auth.tenantId() }}</span>
+        <span class="brand">☕ {{ cafeName() || auth.tenantId() }}</span>
         <nav aria-label="Admin">
           <a class="nav-link" routerLink="orders" routerLinkActive="active">Orders</a>
           <a class="nav-link" routerLink="bills" routerLinkActive="active">Bills</a>
@@ -60,6 +62,21 @@ import { AuthService } from '../../services/auth';
 export class AdminShell {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly tenantService = inject(TenantService);
+  private readonly title = inject(Title);
+
+  /** The cafe's display name (shown in the header and the browser tab). */
+  readonly cafeName = signal('');
+
+  constructor() {
+    this.tenantService.getInfo().subscribe({
+      next: (tenant) => {
+        this.cafeName.set(tenant.name);
+        this.title.setTitle(`${tenant.name} · Staff`);
+      },
+      error: () => undefined // the header falls back to the cafe id
+    });
+  }
 
   readonly passwordOpen = signal(false);
   readonly current = signal('');

@@ -30,12 +30,12 @@ describe('tenantInterceptor', () => {
 
   it('sends token and the admin tenant for a logged-in admin', () => {
     localStorage.setItem('admin_token', 'jwt');
-    localStorage.setItem('tenantId', 'demo-cafe');
+    localStorage.setItem('tenantId', 'mysuru-coffee-bar');
     sessionStorage.setItem('tenantId', 'other');
     http.get('/api/orders').subscribe();
     const req = httpMock.expectOne('/api/orders');
     expect(req.request.headers.get('Authorization')).toBe('Bearer jwt');
-    expect(req.request.headers.get('X-Tenant-ID')).toBe('demo-cafe');
+    expect(req.request.headers.get('X-Tenant-ID')).toBe('mysuru-coffee-bar');
     req.flush([]);
   });
 

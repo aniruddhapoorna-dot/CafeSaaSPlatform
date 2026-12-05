@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { InrPipe } from '../../pipes/inr.pipe';
@@ -189,6 +190,7 @@ export class CustomerMenu {
   private readonly menuService = inject(MenuService);
   private readonly orderService = inject(OrderService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly title = inject(Title);
   readonly cart = inject(CartService);
 
   readonly tenantId = signal('');
@@ -251,6 +253,7 @@ export class CustomerMenu {
     forkJoin({ tenant: this.tenantService.getInfo(), menu: this.menuService.getMenuItems() }).subscribe({
       next: ({ tenant, menu }) => {
         this.tenant.set(tenant);
+        this.title.setTitle(tenant.name);
         this.menu.set(menu);
         this.cart.reconcile(menu);
         this.loading.set(false);
