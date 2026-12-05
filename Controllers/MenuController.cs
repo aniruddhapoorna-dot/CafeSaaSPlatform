@@ -60,7 +60,7 @@ public class MenuController : ControllerBase
         };
 
         await _menu.AddAsync(item);
-        return CreatedAtAction(nameof(GetAll), new { id = item.Id }, MenuItemResponse.From(item));
+        return Created($"/api/menu/{item.Id}", MenuItemResponse.From(item));
     }
 
     [HttpPut("{id:int}")]
