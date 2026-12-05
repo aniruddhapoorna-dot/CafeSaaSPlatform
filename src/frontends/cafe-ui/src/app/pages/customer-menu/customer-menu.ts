@@ -19,10 +19,9 @@ const ORDER_MEMORY_MS = 4 * 60 * 60 * 1000;
   styles: [
     `
       .hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-      .filterbar { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; gap: 10px; margin: 0 -16px 8px; padding: 8px 16px; background: var(--bg); }
-      .chips { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-      .chips::-webkit-scrollbar { display: none; }
-      .bill { flex: none; background: var(--brand); color: var(--brand-ink); font-weight: 750; padding: 9px 14px; border-radius: 999px; white-space: nowrap; box-shadow: var(--shadow); }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+      .orders-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .bill { flex: none; background: var(--brand); color: var(--brand-ink); font-weight: 750; padding: 8px 14px; border-radius: 999px; white-space: nowrap; box-shadow: var(--shadow); }
       .dish { display: flex; align-items: center; gap: 12px; }
       .dish-info { flex: 1; min-width: 0; }
       .dish-name { font-weight: 650; }
@@ -65,9 +64,14 @@ const ORDER_MEMORY_MS = 4 * 60 * 60 * 1000;
           </div>
         </header>
 
-        @if (activeOrders().length > 0) {
+        @if (activeOrders().length > 0 || bill() > 0) {
           <section class="stack" style="margin-bottom: 14px">
-            <h2>Your orders</h2>
+            <div class="orders-head">
+              <h2>{{ activeOrders().length > 0 ? 'Your orders' : 'Your bill' }}</h2>
+              @if (bill() > 0) {
+                <div class="bill" role="status" aria-label="Your bill so far">Bill {{ bill() | inr }}</div>
+              }
+            </div>
             @for (order of activeOrders(); track order.publicId) {
               <a class="card banner" [attr.data-status]="order.status" [routerLink]="['/order', order.publicId]">
                 <span>
@@ -81,22 +85,13 @@ const ORDER_MEMORY_MS = 4 * 60 * 60 * 1000;
           </section>
         }
 
-        @if (categories().length > 1 || bill() > 0) {
-          <div class="filterbar">
-            @if (categories().length > 1) {
-              <nav class="chips" aria-label="Categories">
-                <button class="chip" type="button" [class.active]="activeCategory() === null" (click)="activeCategory.set(null)">All</button>
-                @for (category of categories(); track category) {
-                  <button class="chip" type="button" [class.active]="activeCategory() === category" (click)="activeCategory.set(category)">{{ category }}</button>
-                }
-              </nav>
-            } @else {
-              <span style="flex: 1"></span>
+        @if (categories().length > 1) {
+          <nav class="chips" aria-label="Categories">
+            <button class="chip" type="button" [class.active]="activeCategory() === null" (click)="activeCategory.set(null)">All</button>
+            @for (category of categories(); track category) {
+              <button class="chip" type="button" [class.active]="activeCategory() === category" (click)="activeCategory.set(category)">{{ category }}</button>
             }
-            @if (bill() > 0) {
-              <div class="bill" role="status" aria-label="Your bill so far">Bill {{ bill() | inr }}</div>
-            }
-          </div>
+          </nav>
         }
 
         @if (menu().length === 0) {
