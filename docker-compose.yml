@@ -36,7 +36,7 @@ services:
       - "443:443/udp"
     environment:
       # Your domain (e.g. order.example.com) for automatic HTTPS, or ":80" to test over plain HTTP.
-      DOMAIN: ${DOMAIN::80}
+      DOMAIN: ${DOMAIN:-:80}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data           # certificates
