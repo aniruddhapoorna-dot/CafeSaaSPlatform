@@ -76,7 +76,11 @@ import { ConnectionState, connectOrderHub } from '../../services/realtime';
           }
           <hr style="border: none; border-top: 1px solid var(--line); margin: 10px 0" />
           <div class="line bold"><span>Total</span><span>{{ o.total | inr }}</span></div>
-          <p class="muted small">Pay at the counter.</p>
+          @if (o.paidAt) {
+            <p class="muted small">Paid. Thank you!</p>
+          } @else {
+            <p class="muted small">Pay at the counter.</p>
+          }
         </div>
 
         @if (canCancel()) {
@@ -122,7 +126,7 @@ export class OrderStatusPage {
 
   readonly canCancel = computed(() => {
     const o = this.order();
-    return o ? canCustomerCancel(o.status) : false;
+    return o ? canCustomerCancel(o.status) && !o.paidAt : false;
   });
 
   readonly closed = computed(() => {

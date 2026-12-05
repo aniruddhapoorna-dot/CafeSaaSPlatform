@@ -305,9 +305,11 @@ export class CustomerMenu {
       for (const result of results) {
         const order = result.order;
         const tooOld = order ? Date.now() - new Date(order.createdAt).getTime() > ORDER_MEMORY_MS : false;
-        const settled = !!order && !!order.paidAt && isClosed(order.status);
+        // Once staff mark the table paid, its orders are done for the customer, even ones the kitchen
+        // had not finished (staff overrode them), so they leave the list and the bill.
+        const settled = !!order && !!order.paidAt;
         if (result.gone || tooOld || order?.status === 'Cancelled' || settled) {
-          // Cancelled, very old, or served-and-paid orders no longer matter to the customer or the bill.
+          // Cancelled, very old, or paid orders no longer matter to the customer or the bill.
           this.orderService.forgetOrder(tenantId, tableId, result.id);
         } else if (order) {
           keep.push(order);

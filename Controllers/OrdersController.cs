@@ -121,6 +121,15 @@ public class OrdersController : ControllerBase
             return Ok(OrderResponse.From(order));
         }
 
+        // Staff already took payment for it: no self-service cancel any more.
+        if (order.PaidAt is not null)
+        {
+            return Conflict(new
+            {
+                message = "This order has already been paid, so it can't be cancelled here. Please ask a member of staff."
+            });
+        }
+
         if (order.Status != OrderStatus.New)
         {
             return Conflict(new
