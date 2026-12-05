@@ -480,3 +480,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local SQLite database and the Angular build copied into the API
+*.db
+*.db-shm
+*.db-wal
+wwwroot/

@@ -1,17 +1,50 @@
 import { Routes } from '@angular/router';
-import { CustomerLanding } from './pages/customer-landing/customer-landing';
-import { AdminLogin } from './pages/admin-login/admin-login';
-import { AdminDashboard } from './pages/admin-dashboard/admin-dashboard';
 import { authGuard } from './guards/auth-guard';
 
 export const routes: Routes = [
-  { path: 'cafe/:tenantId/table/:tableId', component: CustomerLanding },
-  { path: 'admin/login', component: AdminLogin },
-  { 
-    path: 'admin/dashboard', 
-    component: AdminDashboard, 
-    canActivate: [authGuard] 
+  {
+    path: 'cafe/:tenantId/table/:tableId',
+    loadComponent: () => import('./pages/customer-menu/customer-menu').then((m) => m.CustomerMenu)
   },
-  { path: '', redirectTo: 'cafe/demo-cafe/table/1', pathMatch: 'full' },
-  { path: '**', redirectTo: 'cafe/demo-cafe/table/1' }
+  {
+    path: 'order/:publicId',
+    loadComponent: () => import('./pages/order-status/order-status').then((m) => m.OrderStatusPage)
+  },
+  {
+    path: 'admin/login',
+    loadComponent: () => import('./pages/admin-login/admin-login').then((m) => m.AdminLogin)
+  },
+  {
+    path: 'admin',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/admin-shell/admin-shell').then((m) => m.AdminShell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'orders' },
+      {
+        path: 'orders',
+        loadComponent: () =>
+          import('./pages/admin-orders/admin-orders').then((m) => m.AdminOrders)
+      },
+      {
+        path: 'menu',
+        loadComponent: () => import('./pages/admin-menu/admin-menu').then((m) => m.AdminMenu)
+      },
+      {
+        path: 'tables',
+        loadComponent: () =>
+          import('./pages/admin-tables/admin-tables').then((m) => m.AdminTables)
+      }
+    ]
+  },
+  // Old bookmark from the first prototype.
+  { path: 'admin/dashboard', redirectTo: 'admin/orders' },
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./pages/scan-info/scan-info').then((m) => m.ScanInfo)
+  },
+  {
+    path: '**',
+    loadComponent: () => import('./pages/scan-info/scan-info').then((m) => m.ScanInfo)
+  }
 ];

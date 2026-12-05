@@ -1,24 +1,33 @@
-import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { MenuItem, MenuItemRequest } from './models';
 
-export interface MenuItem {
-  id: number;
-  name: string;
-  description: string;
-  price: number;
-  category: string;
-}
+export type { MenuItem } from './models';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class MenuService {
-  private apiUrl = 'http://localhost:5110/api/menu';
+  private readonly http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
-
+  /** Customer menu: available items only. */
   getMenuItems(): Observable<MenuItem[]> {
-    return this.http.get<MenuItem[]>(this.apiUrl);
+    return this.http.get<MenuItem[]>('/api/menu');
+  }
+
+  /** Admin: everything, including items marked unavailable. */
+  getAll(): Observable<MenuItem[]> {
+    return this.http.get<MenuItem[]>('/api/menu/all');
+  }
+
+  create(item: MenuItemRequest): Observable<MenuItem> {
+    return this.http.post<MenuItem>('/api/menu', item);
+  }
+
+  update(id: number, item: MenuItemRequest): Observable<MenuItem> {
+    return this.http.put<MenuItem>(`/api/menu/${id}`, item);
+  }
+
+  remove(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/menu/${id}`);
   }
 }

@@ -1,32 +1,29 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 
-// TODO: move to an environment file when the API gets a hosted URL.
-const API_BASE = 'http://localhost:5110';
-
 /**
  * Adds the tenant header and, for a logged-in admin, the JWT bearer token.
- * Only requests to our own API are touched, so the token never leaks elsewhere.
+ * Only same-origin API calls (/api/...) are touched, so the token never leaks elsewhere.
  *
  * Tenant resolution:
- *  - logged-in admin  -> tenant saved at login (localStorage)
+ *  - logged-in admin  -> tenant saved at login (localStorage); the server ignores the header anyway
  *  - customer (QR)    -> tenant from the QR route (sessionStorage, per tab)
- *  - fallback         -> demo-cafe
  */
 export const tenantInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith(API_BASE)) {
+  if (!req.url.startsWith('/api')) {
     return next(req);
   }
 
   const token = localStorage.getItem('admin_token');
   const tenantId =
-    (token ? localStorage.getItem('tenantId') : null) ??
-    sessionStorage.getItem('tenantId') ??
-    'demo-cafe';
+    (token ? localStorage.getItem('tenantId') : null) ?? sessionStorage.getItem('tenantId');
 
-  const headers: Record<string, string> = { 'X-Tenant-ID': tenantId };
+  const headers: Record<string, string> = {};
+  if (tenantId) {
+    headers['X-Tenant-ID'] = tenantId;
+  }
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  return next(req.clone({ setHeaders: headers }));
+  return Object.keys(headers).length ? next(req.clone({ setHeaders: headers })) : next(req);
 };

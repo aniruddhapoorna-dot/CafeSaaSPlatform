@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.angular
+**/bin
+**/obj
+.git
+.vs
+*.db
+*.db-shm
+*.db-wal
+tools
+docs

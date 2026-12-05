@@ -1,33 +1,35 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, provideRouter } from '@angular/router';
-
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } from '@angular/router';
 import { authGuard } from './auth-guard';
 
 describe('authGuard', () => {
-  const executeGuard: CanActivateFn = (...guardParameters) =>
-    TestBed.runInInjectionContext(() => authGuard(...guardParameters));
-
-  const route = {} as ActivatedRouteSnapshot;
-  const state = {} as RouterStateSnapshot;
-
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient()]
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
     });
   });
 
-  it('blocks and redirects to login when there is no token', () => {
-    const router = TestBed.inject(Router);
-    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+  const run = () =>
+    TestBed.runInInjectionContext(() =>
+      authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
+    );
 
-    expect(executeGuard(route, state)).toBe(false);
+  it('redirects to the login page when logged out', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(run()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/admin/login']);
   });
 
-  it('allows access when a token exists', () => {
-    localStorage.setItem('admin_token', 'abc');
-    expect(executeGuard(route, state)).toBe(true);
+  it('allows a logged-in admin', () => {
+    localStorage.setItem('admin_token', 'jwt');
+    // AuthService reads storage when first created, so create it after setting the token.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    });
+    expect(run()).toBe(true);
   });
 });

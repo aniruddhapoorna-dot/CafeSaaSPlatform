@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-
 import { AuthService } from './auth';
 
 describe('AuthService', () => {
@@ -19,26 +18,41 @@ describe('AuthService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('should be created and start logged out', () => {
-    expect(service).toBeTruthy();
+  it('starts logged out', () => {
     expect(service.isAuthenticated()).toBe(false);
   });
 
-  it('stores the token on login and clears it on logout', () => {
+  it('posts to the relative login URL and stores token, tenant and last tenant', () => {
     service.login({ username: 'admin', password: 'x', tenantId: 'demo-cafe' }).subscribe();
-
-    httpMock.expectOne('http://localhost:5110/api/auth/login').flush({
-      token: 'jwt-token',
-      username: 'admin',
-      tenantId: 'demo-cafe',
-      role: 'Admin'
-    });
+    const req = httpMock.expectOne('/api/auth/login');
+    expect(req.request.method).toBe('POST');
+    req.flush({ token: 'jwt-token', username: 'admin', tenantId: 'demo-cafe', role: 'Admin' });
 
     expect(service.isAuthenticated()).toBe(true);
+    expect(service.tenantId()).toBe('demo-cafe');
     expect(localStorage.getItem('admin_token')).toBe('jwt-token');
+    expect(localStorage.getItem('tenantId')).toBe('demo-cafe');
+    expect(localStorage.getItem('lastTenant')).toBe('demo-cafe');
+  });
+
+  it('logout clears the session but remembers the last cafe for the login form', () => {
+    service.login({ username: 'admin', password: 'x' }).subscribe();
+    httpMock
+      .expectOne('/api/auth/login')
+      .flush({ token: 't', username: 'admin', tenantId: 'demo-cafe', role: 'Admin' });
 
     service.logout();
+
     expect(service.isAuthenticated()).toBe(false);
     expect(localStorage.getItem('admin_token')).toBeNull();
+    expect(localStorage.getItem('tenantId')).toBeNull();
+    expect(localStorage.getItem('lastTenant')).toBe('demo-cafe');
+  });
+
+  it('sends both passwords when changing the password', () => {
+    service.changePassword('old-pass', 'new-password').subscribe();
+    const req = httpMock.expectOne('/api/auth/change-password');
+    expect(req.request.body).toEqual({ currentPassword: 'old-pass', newPassword: 'new-password' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
   });
 });
