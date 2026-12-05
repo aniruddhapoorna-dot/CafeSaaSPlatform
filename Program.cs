@@ -228,9 +228,13 @@ var staticFileOptions = new StaticFileOptions
     }
 };
 
+// Static files must run BEFORE routing: once a request matches an endpoint (our catch-all SPA
+// fallback matches everything), the static file middleware skips it and index.html would be
+// returned for /main-*.js too. So serve files first, then route.
 app.UseDefaultFiles();
 app.UseStaticFiles(staticFileOptions);
 
+app.UseRouting();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
